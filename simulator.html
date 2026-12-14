@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D-симулятор многогранників — Математика 5 клас</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #f0f4f8; color: #1e293b; display: flex; flex-direction: column; min-height: 100vh; }
+  header { background: #2563eb; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+  header h1 { font-size: 1.25rem; font-weight: 700; }
+  header span { font-size: 0.9rem; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; }
+  .container { display: flex; flex: 1; gap: 16px; padding: 16px; max-width: 1280px; width: 100%; margin: 0 auto; flex-wrap: wrap; }
+  .canvas-panel { flex: 2; min-width: 320px; background: #ffffff; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  canvas { width: 100%; height: 100%; min-height: 440px; cursor: grab; display: block; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .hint { position: absolute; bottom: 12px; left: 14px; background: rgba(255,255,255,0.9); padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; color: #475569; border: 1px solid #e2e8f0; pointer-events: none; }
+  .controls-panel { flex: 1; min-width: 300px; background: #ffffff; border-radius: 14px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 16px; }
+  .section-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 700; margin-bottom: 8px; }
+  .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { padding: 10px 12px; border: 2px solid #e2e8f0; background: #f8fafc; color: #334155; border-radius: 10px; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  button:hover { border-color: #93c5fd; background: #eff6ff; }
+  button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .slider-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .slider-header { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; }
+  input[type="range"] { width: 100%; accent-color: #2563eb; cursor: pointer; }
+  .toggles { display: flex; flex-direction: column; gap: 8px; }
+  .toggle-item { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; cursor: pointer; padding: 6px 10px; border-radius: 8px; background: #f8fafc; }
+  .toggle-item input { width: 17px; height: 17px; accent-color: #2563eb; cursor: pointer; }
+  .badge { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+  .stats-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.92rem; }
+  .stat-val { font-weight: 700; color: #1d4ed8; }
+  .formula-box { background: #f8fafc; border-left: 4px solid #2563eb; padding: 10px 12px; font-size: 0.88rem; color: #334155; border-radius: 0 8px 8px 0; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>3D-симулятор многогранників</h1>
+  <span>Математика • 5 клас</span>
+</header>
+
+<div class="container">
+  <div class="canvas-panel">
+    <canvas id="scene"></canvas>
+    <div class="hint">Утримуйте ліву кнопку миші або палець, щоб обертати фігуру</div>
+  </div>
+
+  <div class="controls-panel">
+    <div>
+      <div class="section-title">1. Оберіть многогранник</div>
+      <div class="btn-group">
+        <button class="shape-btn active" data-shape="box">Паралелепіпед</button>
+        <button class="shape-btn" data-shape="cube">Куб</button>
+        <button class="shape-btn" data-shape="pyr4">Чотирикутна піраміда</button>
+        <button class="shape-btn" data-shape="pyr3">Трикутна піраміда</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">2. Розміри (см) та розгортка</div>
+      <div class="slider-row" id="row-a">
+        <div class="slider-header"><span id="label-a">Довжина (a):</span><span id="val-a">5 см</span></div>
+        <input type="range" id="slider-a" min="2" max="8" step="1" value="5">
+      </div>
+      <div class="slider-row" id="row-b">
+        <div class="slider-header"><span>Ширина (b):</span><span id="val-b">3 см</span></div>
+        <input type="range" id="slider-b" min="2" max="8" step="1" value="3">
+      </div>
+      <div class="slider-row" id="row-c">
+        <div class="slider-header"><span>Висота (c / h):</span><span id="val-c">4 см</span></div>
+        <input type="range" id="slider-c" min="2" max="8" step="1" value="4">
+      </div>
+      <div class="slider-row" id="row-unfold">
+        <div class="slider-header"><span>Розгорнути у площину:</span><span id="val-unfold">0%</span></div>
+        <input type="range" id="slider-unfold" min="0" max="100" step="1" value="0">
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">3. Елементи многогранника</div>
+      <div class="toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="show-faces" checked>
+          <span class="badge" style="background:#60a5fa;"></span>
+          <span>Грані (напівпрозорі)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="show-edges" checked>
+          <span class="badge" style="background:#1e3a8a;"></span>
+          <span>Ребра (відрізки)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="show-vertices" checked>
+          <span class="badge" style="background:#ef4444;"></span>
+          <span>Вершини (точки)</span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">4. Характеристики фігури</div>
+      <div class="stats-box">
+        <div class="stat-row"><span>Кількість граней (Г):</span><span class="stat-val" id="stat-faces">6</span></div>
+        <div class="stat-row"><span>Кількість ребер (Р):</span><span class="stat-val" id="stat-edges">12</span></div>
+        <div class="stat-row"><span>Кількість вершин (В):</span><span class="stat-val" id="stat-vertices">8</span></div>
+        <div class="stat-row" id="row-edge-sum"><span>Сума довжин усіх ребер:</span><span class="stat-val" id="stat-edge-sum">48 см</span></div>
+        <div class="stat-row" id="row-area"><span>Площа поверхні (S):</span><span class="stat-val" id="stat-area">94 см²</span></div>
+        <div class="stat-row" id="row-vol"><span>Об'єм (V):</span><span class="stat-val" id="stat-vol">60 см³</span></div>
+      </div>
+    </div>
+
+    <div class="formula-box" id="formula-info">
+      <strong>Прямокутний паралелепіпед:</strong><br>
+      L = 4·(a + b + c)<br>
+      S = 2·(a·b + b·c + a·c)<br>
+      V = a · b · c
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+
+let state = {
+  shape: 'box',
+  a: 5,
+  b: 3,
+  c: 4,
+  unfold: 0,
+  rotX: -0.45,
+  rotY: 0.65,
+  showFaces: true,
+  showEdges: true,
+  showVertices: true
+};
+
+const shapeBtns = document.querySelectorAll('.shape-btn');
+const sliderA = document.getElementById('slider-a');
+const sliderB = document.getElementById('slider-b');
+const sliderC = document.getElementById('slider-c');
+const sliderUnfold = document.getElementById('slider-unfold');
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = Math.max(440, rect.height) * window.devicePixelRatio;
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+
+shapeBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    shapeBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.shape = btn.dataset.shape;
+    updateUI();
+    draw();
+  });
+});
+
+sliderA.addEventListener('input', e => { state.a = +e.target.value; updateUI(); draw(); });
+sliderB.addEventListener('input', e => { state.b = +e.target.value; updateUI(); draw(); });
+sliderC.addEventListener('input', e => { state.c = +e.target.value; updateUI(); draw(); });
+sliderUnfold.addEventListener('input', e => { state.unfold = +e.target.value / 100; document.getElementById('val-unfold').textContent = e.target.value + '%'; draw(); });
+
+document.getElementById('show-faces').addEventListener('change', e => { state.showFaces = e.target.checked; draw(); });
+document.getElementById('show-edges').addEventListener('change', e => { state.showEdges = e.target.checked; draw(); });
+document.getElementById('show-vertices').addEventListener('change', e => { state.showVertices = e.target.checked; draw(); });
+
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  state.rotY += (e.clientX - lastX) * 0.01;
+  state.rotX += (e.clientY - lastY) * 0.01;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  draw();
+});
+
+function updateUI() {
+  const { shape, a, b, c } = state;
+  document.getElementById('val-a').textContent = a + ' см';
+  document.getElementById('val-b').textContent = b + ' см';
+  document.getElementById('val-c').textContent = c + ' см';
+
+  const rowB = document.getElementById('row-b');
+  const rowC = document.getElementById('row-c');
+  const rowUnfold = document.getElementById('row-unfold');
+  const labelA = document.getElementById('label-a');
+  const formulaBox = document.getElementById('formula-info');
+
+  if (shape === 'cube') {
+    labelA.textContent = 'Ребро (a):';
+    rowB.style.display = 'none';
+    rowC.style.display = 'none';
+    rowUnfold.style.display = 'flex';
+    document.getElementById('stat-faces').textContent = '6';
+    document.getElementById('stat-edges').textContent = '12';
+    document.getElementById('stat-vertices').textContent = '8';
+    document.getElementById('row-edge-sum').style.display = 'flex';
+    document.getElementById('row-area').style.display = 'flex';
+    document.getElementById('row-vol').style.display = 'flex';
+    document.getElementById('stat-edge-sum').textContent = (12 * a) + ' см';
+    document.getElementById('stat-area').textContent = (6 * a * a) + ' см²';
+    document.getElementById('stat-vol').textContent = (a * a * a) + ' см³';
+    formulaBox.innerHTML = '<strong>Куб (усі грані — рівні квадрати):</strong><br>L = 12 · a<br>S = 6 · a²<br>V = a³';
+  } else if (shape === 'box') {
+    labelA.textContent = 'Довжина (a):';
+    rowB.style.display = 'flex';
+    rowC.style.display = 'flex';
+    rowUnfold.style.display = 'flex';
+    document.getElementById('stat-faces').textContent = '6';
+    document.getElementById('stat-edges').textContent = '12';
+    document.getElementById('stat-vertices').textContent = '8';
+    document.getElementById('row-edge-sum').style.display = 'flex';
+    document.getElementById('row-area').style.display = 'flex';
+    document.getElementById('row-vol').style.display = 'flex';
+    document.getElementById('stat-edge-sum').textContent = (4 * (a + b + c)) + ' см';
+    document.getElementById('stat-area').textContent = (2 * (a*b + b*c + a*c)) + ' см²';
+    document.getElementById('stat-vol').textContent = (a * b * c) + ' см³';
+    formulaBox.innerHTML = '<strong>Прямокутний паралелепіпед:</strong><br>L = 4 · (a + b + c)<br>S = 2 · (a·b + b·c + a·c)<br>V = a · b · c';
+  } else if (shape === 'pyr4') {
+    labelA.textContent = 'Сторона основи (a):';
+    rowB.style.display = 'none';
+    rowC.style.display = 'flex';
+    rowUnfold.style.display = 'flex';
+    document.getElementById('stat-faces').textContent = '5 (1 основа + 4 бічні)';
+    document.getElementById('stat-edges').textContent = '8 (4 основи + 4 бічні)';
+    document.getElementById('stat-vertices').textContent = '5 (4 основи + 1 вершина)';
+    document.getElementById('row-edge-sum').style.display = 'none';
+    document.getElementById('row-area').style.display = 'none';
+    document.getElementById('row-vol').style.display = 'none';
+    formulaBox.innerHTML = '<strong>Чотирикутна піраміда:</strong><br>В основі лежить чотирикутник (квадрат), а всі 4 бічні грані — трикутники зі спільною вершиною.';
+  } else if (shape === 'pyr3') {
+    labelA.textContent = 'Сторона основи (a):';
+    rowB.style.display = 'none';
+    rowC.style.display = 'flex';
+    rowUnfold.style.display = 'flex';
+    document.getElementById('stat-faces').textContent = '4 (усі трикутники)';
+    document.getElementById('stat-edges').textContent = '6 (3 основи + 3 бічні)';
+    document.getElementById('stat-vertices').textContent = '4';
+    document.getElementById('row-edge-sum').style.display = 'none';
+    document.getElementById('row-area').style.display = 'none';
+    document.getElementById('row-vol').style.display = 'none';
+    formulaBox.innerHTML = '<strong>Трикутна піраміда (тетраедр):</strong><br>І основа, і всі 3 бічні грані є трикутниками.';
+  }
+}
+
+function rotatePoint(p, rx, ry) {
+  let y1 = p[1] * Math.cos(rx) - p[2] * Math.sin(rx);
+  let z1 = p[1] * Math.sin(rx) + p[2] * Math.cos(rx);
+  let x2 = p[0] * Math.cos(ry) + z1 * Math.sin(ry);
+  let z2 = -p[0] * Math.sin(ry) + z1 * Math.cos(ry);
+  return [x2, y1, z2];
+}
+
+function rotAroundAxis(pt, origin, axis, angle) {
+  let x = pt[0] - origin[0], y = pt[1] - origin[1], z = pt[2] - origin[2];
+  let [ux, uy, uz] = axis;
+  let c = Math.cos(angle), s = Math.sin(angle), t = 1 - c;
+  let nx = (t*ux*ux + c)*x + (t*ux*uy - s*uz)*y + (t*ux*uz + s*uy)*z;
+  let ny = (t*ux*uy + s*uz)*x + (t*uy*uy + c)*y + (t*uy*uz - s*ux)*z;
+  let nz = (t*ux*uz - s*uy)*x + (t*uy*uz + s*ux)*y + (t*uz*uz + c)*z;
+  return [nx + origin[0], ny + origin[1], nz + origin[2]];
+}
+
+function buildFaces() {
+  const u = state.unfold;
+  const faces = [];
+
+  if (state.shape === 'box' || state.shape === 'cube') {
+    const a = state.a, b = state.shape === 'cube' ? state.a : state.b, c = state.shape === 'cube' ? state.a : state.c;
+    const ha = a / 2, hb = b / 2, hc = c / 2;
+    const ang = u * (Math.PI / 2);
+
+    // Bottom (y = hc)
+    faces.push({ pts: [[-ha, hc, -hb], [ha, hc, -hb], [ha, hc, hb], [-ha, hc, hb]], color: 'rgba(59, 130, 246, 0.35)' });
+
+    // Front (z = hb, hinge at y = hc, z = hb, axis [1, 0, 0], angle +ang)
+    let front = [[-ha, -hc, hb], [ha, -hc, hb], [ha, hc, hb], [-ha, hc, hb]].map(p => rotAroundAxis(p, [0, hc, hb], [1, 0, 0], ang));
+    faces.push({ pts: front, color: 'rgba(96, 165, 250, 0.35)' });
+
+    // Top attached to front (hinge at y = -hc, z = hb first, then rotated with front)
+    let top = [[-ha, -hc, -hb], [ha, -hc, -hb], [ha, -hc, hb], [-ha, -hc, hb]]
+      .map(p => rotAroundAxis(p, [0, -hc, hb], [1, 0, 0], ang))
+      .map(p => rotAroundAxis(p, [0, hc, hb], [1, 0, 0], ang));
+    faces.push({ pts: top, color: 'rgba(37, 99, 235, 0.35)' });
+
+    // Back (z = -hb, hinge at y = hc, z = -hb, axis [-1, 0, 0], angle +ang)
+    let back = [[-ha, -hc, -hb], [ha, -hc, -hb], [ha, hc, -hb], [-ha, hc, -hb]].map(p => rotAroundAxis(p, [0, hc, -hb], [-1, 0, 0], ang));
+    faces.push({ pts: back, color: 'rgba(96, 165, 250, 0.35)' });
+
+    // Right (x = ha, hinge at x = ha, y = hc, axis [0, 0, -1], angle +ang)
+    let right = [[ha, -hc, -hb], [ha, -hc, hb], [ha, hc, hb], [ha, hc, -hb]].map(p => rotAroundAxis(p, [ha, hc, 0], [0, 0, -1], ang));
+    faces.push({ pts: right, color: 'rgba(147, 197, 253, 0.4)' });
+
+    // Left (x = -ha, hinge at x = -ha, y = hc, axis [0, 0, 1], angle +ang)
+    let left = [[-ha, -hc, -hb], [-ha, -hc, hb], [-ha, hc, hb], [-ha, hc, -hb]].map(p => rotAroundAxis(p, [-ha, hc, 0], [0, 0, 1], ang));
+    faces.push({ pts: left, color: 'rgba(147, 197, 253, 0.4)' });
+
+  } else if (state.shape === 'pyr4') {
+    const a = state.a, h = state.c;
+    const ha = a / 2, hy = h / 2;
+    const base = [[-ha, hy, -ha], [ha, hy, -ha], [ha, hy, ha], [-ha, hy, ha]];
+    faces.push({ pts: base, color: 'rgba(59, 130, 246, 0.35)' });
+
+    const apex = [0, -hy, 0];
+    const slopeAngle = Math.atan2(h, ha);
+    const foldAngle = u * (Math.PI - slopeAngle);
+
+    const sides = [
+      { p1: [-ha, hy, ha], p2: [ha, hy, ha], axis: [1, 0, 0] },
+      { p1: [ha, hy, ha], p2: [ha, hy, -ha], axis: [0, 0, -1] },
+      { p1: [ha, hy, -ha], p2: [-ha, hy, -ha], axis: [-1, 0, 0] },
+      { p1: [-ha, hy, -ha], p2: [-ha, hy, ha], axis: [0, 0, 1] }
+    ];
+    sides.forEach(s => {
+      let ap = rotAroundAxis(apex, s.p1, s.axis, foldAngle);
+      faces.push({ pts: [s.p1, s.p2, ap], color: 'rgba(96, 165, 250, 0.38)' });
+    });
+
+  } else if (state.shape === 'pyr3') {
+    const a = state.a, h = state.c;
+    const r = a / Math.sqrt(3);
+    const inr = r / 2;
+    const hy = h / 2;
+    const p0 = [0, hy, r];
+    const p1 = [a / 2, hy, -inr];
+    const p2 = [-a / 2, hy, -inr];
+    faces.push({ pts: [p0, p1, p2], color: 'rgba(59, 130, 246, 0.35)' });
+
+    const apex = [0, -hy, 0];
+    const slopeAngle = Math.atan2(h, inr);
+    const foldAngle = u * (Math.PI - slopeAngle);
+
+    const edges = [
+      [p0, p1],
+      [p1, p2],
+      [p2, p0]
+    ];
+    edges.forEach(([v1, v2]) => {
+      let dx = v2[0] - v1[0], dz = v2[2] - v1[2];
+      let len = Math.hypot(dx, dz);
+      // Outward normal rotation axis
+      let axis = [-dx / len, 0, -dz / len];
+      let ap = rotAroundAxis(apex, v1, axis, foldAngle);
+      faces.push({ pts: [v1, v2, ap], color: 'rgba(96, 165, 250, 0.38)' });
+    });
+  }
+  return faces;
+}
+
+function project(p, w, h) {
+  const scale = Math.min(w, h) / 14;
+  const fov = 24;
+  const z = p[2] + fov;
+  const factor = (fov / Math.max(z, 2)) * scale;
+  return [w / 2 + p[0] * factor, h / 2 + p[1] * factor, p[2]];
+}
+
+function draw() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const rawFaces = buildFaces();
+  const projectedFaces = rawFaces.map(f => {
+    const rotPts = f.pts.map(p => rotatePoint(p, state.rotX, state.rotY));
+    const avgZ = rotPts.reduce((acc, p) => acc + p[2], 0) / rotPts.length;
+    const projPts = rotPts.map(p => project(p, w, h));
+    return { projPts, avgZ, color: f.color };
+  });
+
+  projectedFaces.sort((a, b) => b.avgZ - a.avgZ);
+
+  projectedFaces.forEach(f => {
+    ctx.beginPath();
+    f.projPts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt[0], pt[1]);
+      else ctx.lineTo(pt[0], pt[1]);
+    });
+    ctx.closePath();
+
+    if (state.showFaces) {
+      ctx.fillStyle = f.color;
+      ctx.fill();
+    }
+    if (state.showEdges) {
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+  });
+
+  if (state.showVertices) {
+    const drawn = [];
+    projectedFaces.forEach(f => {
+      f.projPts.forEach(pt => {
+        if (!drawn.some(d => Math.hypot(d[0] - pt[0], d[1] - pt[1]) < 4)) {
+          drawn.push(pt);
+          ctx.beginPath();
+          ctx.arc(pt[0], pt[1], 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ef4444';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      });
+    });
+  }
+}
+
+updateUI();
+resizeCanvas();
+</script>
+</body>
+</html>
